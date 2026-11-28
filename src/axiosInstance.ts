@@ -2,7 +2,7 @@ import axios from "axios";
 import { type AxiosCacheInstance, setupCache } from "axios-cache-interceptor";
 import type { AxiosOptions } from "../types/index.d.ts";
 import { LogLevels, type Logger } from "@pixelic/logger";
-import { undashUUID } from "./utils.js";
+import { formatRequestDuration, undashUUID } from "./utils.js";
 
 declare const VERSION: [string];
 
@@ -74,10 +74,6 @@ export default (options: AxiosOptions, logger: Logger): AxiosCacheInstance => {
   instance.interceptors.request.use((req) => {
     // @ts-expect-error
     req.internalId = Math.random().toString(16).slice(2, 10).padEnd(8, "0");
-    if (isDebugEnabled(logger)) {
-      // @ts-expect-error
-      logger.debug("Mowojang", `${req.method?.toUpperCase()} ${axios.getUri(req)}`, req.internalId);
-    }
     return req;
   });
   instance.interceptors.response.use(
@@ -96,7 +92,15 @@ export default (options: AxiosOptions, logger: Logger): AxiosCacheInstance => {
       if (res.cached && isDebugEnabled(logger)) {
         logger.debug(
           "Mowojang",
-          `${res.stale ? "GET-CACHE-STALE" : "GET-CACHE"} ${axios.getUri(res.config)}`,
+          `${res.stale ? "GET-CACHE-STALE" : "GET-CACHE"} ${axios.getUri(res.config)} (${formatRequestDuration(res.duration)})`,
+          // @ts-expect-error
+          res.config.internalId,
+        );
+      }
+      if (isDebugEnabled(logger)) {
+        logger.debug(
+          "Mowojang",
+          `${res.config.method?.toUpperCase()} ${axios.getUri(res.config)} (${formatRequestDuration(res.duration)})`,
           // @ts-expect-error
           res.config.internalId,
         );
@@ -104,6 +108,14 @@ export default (options: AxiosOptions, logger: Logger): AxiosCacheInstance => {
       return res;
     },
     (err) => {
+      if (isDebugEnabled(logger) && err.config) {
+        logger.debug(
+          "Mowojang",
+          `${err.config.method?.toUpperCase()} ${axios.getUri(err.config)} (${formatRequestDuration(err.response?.duration)})`,
+          err.config.internalId,
+        );
+      }
+
       const isConnectionError =
         ["ECONNRESET", "ETIMEDOUT", "ECONNREFUSED", "ENOTFOUND", "EAI_AGAIN"].includes(err.code) ||
         (err?.response?.status ?? 0) >= 500;
@@ -136,13 +148,23 @@ export default (options: AxiosOptions, logger: Logger): AxiosCacheInstance => {
 
       const shouldFallback = shouldRetryWithFallback && options.fallback;
       if (shouldFallback) {
-        logger.info("Mowojang", `Retrying request with fallback of playerdb.co`, err.config.internalId);
+        logger.info(
+          "Mowojang",
+          `Retrying request with fallback of playerdb.co (${formatRequestDuration(err.response?.duration)})`,
+          err.config.internalId,
+        );
       }
       if (isPrimaryHost) {
-        logger.info("Mowojang", `Check Status of Mowojang on: https://mowojang-status.pixelic.dev`);
+        logger.info(
+          "Mowojang",
+          `Check Status of Mowojang on: https://mowojang-status.pixelic.dev (${formatRequestDuration(err.response?.duration)})`,
+        );
       }
       if (isFallbackHost) {
-        logger.info("Mowojang", `Check Status of PlayerDB on: https://playerdb.co`);
+        logger.info(
+          "Mowojang",
+          `Check Status of PlayerDB on: https://playerdb.co (${formatRequestDuration(err.response?.duration)})`,
+        );
       }
 
       if (shouldFallback) return instance(err.config);

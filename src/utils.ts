@@ -10,6 +10,9 @@ import type { UUID } from "../types/index.d.ts";
  */
 export const undashUUID = (UUID: UUID): UUID => UUID.replaceAll("-", "").toLowerCase();
 
+export const formatRequestDuration = (duration?: number): string =>
+  duration === undefined ? "N/A ms" : `${duration}ms`;
+
 /**
  * Adds dashes to a UUID string if not already dashed
  *

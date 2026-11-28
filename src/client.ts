@@ -16,7 +16,7 @@ import type {
   MowojangCache,
 } from "../types/index.d.ts";
 import { validateArray, validatePlayer, validateUUID } from "./validators.js";
-import { undashUUID } from "./utils.js";
+import { formatRequestDuration, undashUUID } from "./utils.js";
 import { LogLevels, Logger } from "@pixelic/logger";
 
 declare const VERSION: [string];
@@ -105,6 +105,7 @@ export default class Client {
     username: Username,
     UUID: UUID,
     internalId: string,
+    duration?: number,
   ): Promise<void> {
     try {
       const storage = this.axios.storage;
@@ -127,13 +128,21 @@ export default class Client {
       if (ID !== usernameID) {
         await storage.set(usernameID, value);
         if (isDebugEnabled(this.logger)) {
-          this.logger.debug("Mowojang", `${label}-CACHE-MIRROR-SET ${ID} -> ${usernameID}`, internalId);
+          this.logger.debug(
+            "Mowojang",
+            `${label}-CACHE-MIRROR-SET ${ID} -> ${usernameID} (${formatRequestDuration(duration)})`,
+            internalId,
+          );
         }
       }
       if (ID !== uuidID) {
         await storage.set(uuidID, value);
         if (isDebugEnabled(this.logger)) {
-          this.logger.debug("Mowojang", `${label}-CACHE-MIRROR-SET ${ID} -> ${uuidID}`, internalId);
+          this.logger.debug(
+            "Mowojang",
+            `${label}-CACHE-MIRROR-SET ${ID} -> ${uuidID} (${formatRequestDuration(duration)})`,
+            internalId,
+          );
         }
       }
     } catch (error) {
@@ -289,6 +298,7 @@ export default class Client {
           fetchResponse.data.name,
           fetchResponse.data.id,
           internalId,
+          fetchResponse.duration,
         );
       }
 
@@ -432,6 +442,7 @@ export default class Client {
             fetchResponse.data.name,
             fetchResponse.data.id,
             internalId,
+            fetchResponse.duration,
           );
         }
 
@@ -500,7 +511,10 @@ export default class Client {
           // @ts-expect-error
           err.config.internalId as string,
         );
-        this.logger.info("Mowojang", `Check Status of Mojang Textures API on: https://mowojang-status.pixelic.dev`);
+        this.logger.info(
+          "Mowojang",
+          `Check Status of Mojang Textures API on: https://mowojang-status.pixelic.dev (${formatRequestDuration(err.response?.duration)})`,
+        );
       }
       return null;
     }
@@ -552,7 +566,10 @@ export default class Client {
           // @ts-expect-error
           err.config.internalId as string,
         );
-        this.logger.info("Mowojang", `Check Status of Mojang Textures API on: https://mowojang-status.pixelic.dev`);
+        this.logger.info(
+          "Mowojang",
+          `Check Status of Mojang Textures API on: https://mowojang-status.pixelic.dev (${formatRequestDuration(err.response?.duration)})`,
+        );
       }
       return null;
     }
