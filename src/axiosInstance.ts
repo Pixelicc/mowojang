@@ -32,7 +32,7 @@ const rewriteToPlayerDB = (fullURL: string, method?: string): string | null => {
     return `${PLAYERDB_LOOKUP}/${id}`;
   }
 
-  if (path === "/" || path.includes("/")) return null;
+  if (path === "/" || path.slice(1).includes("/")) return null;
   return `${PLAYERDB_LOOKUP}/${path.slice(1)}`;
 };
 
