@@ -1,7 +1,9 @@
 import { Client as MowojangClient, utils, validate } from "../dist/index.js";
 import PackageJSON from "../package.json" with { type: "json" };
 import { describe, it } from "node:test";
+import { URL } from "node:url";
 import * as assert from "node:assert";
+import { AxiosError } from "axios";
 
 const Mowojang = new MowojangClient();
 
@@ -278,6 +280,61 @@ describe("User set baseURL to be: https://playerdb.co/api/player/minecraft", { t
     it("Should convert an UUIDv4 String to its Minecraft Username", async function () {
       const username = await PlayerDB.getUsername("14727faefbdc4aff848cd2713eb9939e");
       assert.strictEqual(username, "Pixelic");
+    });
+  });
+});
+
+describe("PlayerDB Fallback", { timeout: 5000 }, function () {
+  function createClient(requests) {
+    const client = new MowojangClient();
+    client.axios.defaults.adapter = async (config) => {
+      requests.push(config.url);
+      if (new URL(config.url).host === "mowojang.matdoes.dev") {
+        throw new AxiosError("Primary unavailable", "ECONNREFUSED", config);
+      }
+      assert.strictEqual(new URL(config.url).host, "playerdb.co");
+      return {
+        config,
+        status: 200,
+        statusText: "OK",
+        headers: {},
+        data: {
+          success: true,
+          data: {
+            player: {
+              raw_id: "14727faefbdc4aff848cd2713eb9939e",
+              username: "Pixelic",
+              properties: [],
+            },
+          },
+        },
+      };
+    };
+    return client;
+  }
+
+  describe("#getUUID", function () {
+    it("Should use PlayerDB when Mowojang is unavailable", async function () {
+      const requests = [];
+      const client = createClient(requests);
+      const UUID = await client.getUUID("Pixelic");
+      assert.strictEqual(UUID, "14727faefbdc4aff848cd2713eb9939e");
+      assert.deepStrictEqual(requests, [
+        "https://mowojang.matdoes.dev/Pixelic",
+        "https://playerdb.co/api/player/minecraft/Pixelic",
+      ]);
+    });
+  });
+  describe("#getUsername", function () {
+    it("Should use PlayerDB when Mowojang is unavailable", async function () {
+      const requests = [];
+      const client = createClient(requests);
+      const username = await client.getUsername("14727faefbdc4aff848cd2713eb9939e");
+      assert.strictEqual(username, "Pixelic");
+      assert.deepStrictEqual(requests, [
+        "https://mowojang.matdoes.dev/14727faefbdc4aff848cd2713eb9939e",
+        "https://playerdb.co/api/player/minecraft/14727faefbdc4aff848cd2713eb9939e",
+      ]);
     });
   });
 });
