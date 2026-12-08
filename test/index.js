@@ -290,7 +290,7 @@ describe("PlayerDB Fallback", { timeout: 5000 }, function () {
     client.axios.defaults.adapter = async (config) => {
       requests.push(config.url);
       if (new URL(config.url).host === "mowojang.matdoes.dev") {
-        throw new AxiosError("Primary unavailable", "ECONNREFUSED", config);
+        throw new AxiosError("Mowojang unavailable", "ECONNREFUSED", config);
       }
       assert.strictEqual(new URL(config.url).host, "playerdb.co");
       return {
