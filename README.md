@@ -82,7 +82,7 @@ You can also use this package from the CLI using [mowojang-cli](https://www.npmj
 
 - `pnpm install`: Installs all required dependencies
 - `pnpm build`: Runs the compiler
-- `pnpm test`: Runs tests for all functions
+- To test all functions after source changes, run `pnpm build && pnpm test` from the repository root.
 
 ## 📎 Credits
 
