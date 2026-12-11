@@ -156,11 +156,7 @@ export default (options: AxiosOptions, logger: Logger): AxiosCacheInstance => {
 
       const shouldFallback = shouldRetryWithFallback && options.fallback;
       if (shouldFallback) {
-        logger.info(
-          "Mowojang",
-          `Retrying request with fallback of playerdb.co (${formatRequestDuration(err.response?.duration)})`,
-          err.config.internalId,
-        );
+        logger.info("Mowojang", `Retrying request with fallback of playerdb.co ...`, err.config.internalId);
       }
       if (isPrimaryHost) {
         logger.info(
