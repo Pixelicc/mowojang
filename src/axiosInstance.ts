@@ -123,7 +123,8 @@ export default (options: AxiosOptions, logger: Logger): AxiosCacheInstance => {
       if (!isConnectionError) return Promise.reject(err);
 
       const fullURL = axios.getUri(err.config);
-      const host = new URL(fullURL).host;
+      const requestURL = new URL(fullURL);
+      const host = requestURL.host;
       const isPrimaryHost = host === PRIMARY_HOST;
       const isFallbackHost = host === FALLBACK_HOST;
       const playerDBURL = rewriteToPlayerDB(fullURL, err.config.method);
@@ -144,26 +145,29 @@ export default (options: AxiosOptions, logger: Logger): AxiosCacheInstance => {
       /**
        * Logging fallback for a different `baseURL` passed in the initial config.
        */
-      logger.critical("Mowojang", `Failed to establish connection to ${host}`, err.config.internalId);
+      const status = err.response?.status;
+      const failureMessage =
+        status === undefined
+          ? `Failed to establish connection to ${host}: ${err.message}`
+          : `Request to ${host}${requestURL.pathname} failed with HTTP ${status}${
+              err.response.statusText ? ` ${err.response.statusText}` : ""
+            }`;
+      logger.critical("Mowojang", failureMessage, err.config.internalId);
 
       const shouldFallback = shouldRetryWithFallback && options.fallback;
       if (shouldFallback) {
-        logger.info(
-          "Mowojang",
-          `Retrying request with fallback of playerdb.co (${formatRequestDuration(err.response?.duration)})`,
-          err.config.internalId,
-        );
+        logger.info("Mowojang", `Retrying request with fallback of playerdb.co ...`, err.config.internalId);
       }
       if (isPrimaryHost) {
         logger.info(
           "Mowojang",
-          `Check Status of Mowojang on: https://mowojang-status.pixelic.dev (${formatRequestDuration(err.response?.duration)})`,
+          `Check Status of Mowojang (${requestURL.pathname}) on: https://mowojang-status.pixelic.dev (${formatRequestDuration(err.response?.duration)})`,
         );
       }
       if (isFallbackHost) {
         logger.info(
           "Mowojang",
-          `Check Status of PlayerDB on: https://playerdb.co (${formatRequestDuration(err.response?.duration)})`,
+          `Check Status of PlayerDB (${requestURL.pathname}) on: https://playerdb.co (${formatRequestDuration(err.response?.duration)})`,
         );
       }
 
