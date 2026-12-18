@@ -97,13 +97,13 @@ const getProviderURLs = (provider: MowojangProvider, state: MowojangFallbackStat
 };
 
 const normalizeProfile = (
-  id: unknown,
-  name: unknown,
+  id: string,
+  name: string,
   properties?: unknown,
   actions?: unknown,
 ): MowojangFallbackProfile | null => {
-  if (typeof id !== "string" || !validate.UUID(id)) return null;
-  if (typeof name !== "string" || !validate.username(name, 1)) return null;
+  if (!validate.UUID(id)) return null;
+  if (!validate.username(name, 1)) return null;
 
   const profile: MowojangFallbackProfile = {
     id: utils.undashUUID(id),
@@ -152,14 +152,18 @@ const parseProviderResponse = (provider: MowojangProvider, body: unknown): Mowoj
     case "PlayerDB": {
       if (!isRecord(body.data) || !isRecord(body.data.player)) return null;
       const player = body.data.player;
-      return normalizeProfile(player.raw_id ?? player.id, player.username, player.properties);
+      return normalizeProfile(
+        (player.raw_id ?? player.id) as string,
+        player.username as string,
+        player.properties,
+      );
     }
     case "MC-API": {
       const properties = isRecord(body.textures) ? [{ name: "textures", value: body.textures.value }] : undefined;
-      return normalizeProfile(body.uuid, body.name, properties);
+      return normalizeProfile(body.uuid as string, body.name as string, properties);
     }
     case "Mojang":
-      return normalizeProfile(body.id, body.name, body.properties, body.profileActions);
+      return normalizeProfile(body.id as string, body.name as string, body.properties, body.profileActions);
   }
 };
 
