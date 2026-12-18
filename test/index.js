@@ -289,7 +289,7 @@ describe("PlayerDB Fallback", { timeout: 5000 }, function () {
     const client = new MowojangClient();
     client.axios.defaults.adapter = async (config) => {
       requests.push(config.url);
-      if (new URL(config.url).host === "mowojang.matdoes.dev") {
+      if (new URL(config.url).host === "mowojang.racon.rip") {
         throw new AxiosError("Mowojang unavailable", "ECONNREFUSED", config);
       }
       assert.strictEqual(new URL(config.url).host, "playerdb.co");
@@ -320,7 +320,7 @@ describe("PlayerDB Fallback", { timeout: 5000 }, function () {
       const UUID = await client.getUUID("Pixelic");
       assert.strictEqual(UUID, "14727faefbdc4aff848cd2713eb9939e");
       assert.deepStrictEqual(requests, [
-        "https://mowojang.matdoes.dev/Pixelic",
+        "https://mowojang.racon.rip/Pixelic",
         "https://playerdb.co/api/player/minecraft/Pixelic",
       ]);
     });
@@ -332,7 +332,7 @@ describe("PlayerDB Fallback", { timeout: 5000 }, function () {
       const username = await client.getUsername("14727faefbdc4aff848cd2713eb9939e");
       assert.strictEqual(username, "Pixelic");
       assert.deepStrictEqual(requests, [
-        "https://mowojang.matdoes.dev/14727faefbdc4aff848cd2713eb9939e",
+        "https://mowojang.racon.rip/14727faefbdc4aff848cd2713eb9939e",
         "https://playerdb.co/api/player/minecraft/14727faefbdc4aff848cd2713eb9939e",
       ]);
     });

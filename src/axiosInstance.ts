@@ -6,7 +6,7 @@ import { formatRequestDuration, undashUUID } from "./utils.js";
 
 declare const VERSION: [string];
 
-const PRIMARY_HOST = "mowojang.matdoes.dev";
+const PRIMARY_HOST = "mowojang.racon.rip";
 const FALLBACK_HOST = "playerdb.co";
 const PLAYERDB_LOOKUP = "https://playerdb.co/api/player/minecraft";
 
@@ -132,7 +132,7 @@ export default (options: AxiosOptions, logger: Logger): AxiosCacheInstance => {
 
       if (shouldRetryWithFallback) {
         /**
-         * If Mowojang (mowojang.matdoes.dev) is down, this falls back to PlayerDB (playerdb.co).
+         * If Mowojang (mowojang.racon.rip) is down, this falls back to PlayerDB (playerdb.co).
          * PlayerDB responses are reshaped to the Mojang/Mowojang format in the success interceptor.
          * This gets ignored if a different `baseURL` is passed in the initial config, and for
          * unsupported methods/paths (e.g. POST bulk).

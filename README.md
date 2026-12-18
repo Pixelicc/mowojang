@@ -23,7 +23,7 @@ The `Client` constructor accepts an **optional** configuration object.
 
 ```TS
 const Mowojang = new MowojangClient({
-  baseURL: "https://mowojang.matdoes.dev", // The base URL for the Mowojang API
+  baseURL: "https://mowojang.racon.rip", // The base URL for the Mowojang API
   fallback: true, // Whether to fallback to playerdb.co if the default baseURL is down
   timeout: 10000, // Request timeout in milliseconds
   validation: {
@@ -83,10 +83,6 @@ You can also use this package from the CLI using [mowojang-cli](https://www.npmj
 - `pnpm install`: Installs all required dependencies
 - `pnpm build`: Runs the compiler
 - `pnpm test`: Runs tests for all functions
-
-## 📎 Credits
-
-- Mowojang Creator (Mat): [Website](https://matdoes.dev), [GitHub](https://github.com/mat-1) or [Ko-Fi](https://ko-fi.com/matdoesdev)
 
 ## 📡 [Status](https://mowojang-status.pixelic.dev/)
 
