@@ -8,8 +8,7 @@ import type {
   MowojangFallbackProfile,
 } from "../types/index.d.ts";
 import type { Logger } from "@pixelic/logger";
-import { undashUUID } from "./utils.js";
-import { validateUUID, validateUsername } from "./validators.js";
+import { utils, validate } from "./index.js";
 
 const PRIMARY_HOST = "mowojang.racon.rip";
 const FALLBACK_PROVIDERS: MowojangProvider[] = ["PlayerDB", "MC-API", "Mojang"];
@@ -61,7 +60,7 @@ const createFallbackState = (fullURL: string, method?: string): MowojangFallback
 
   const target = extractPlayerFromPath(url.pathname);
   if (!target) return null;
-  if (target.session && !validateUUID(target.player)) return null;
+  if (target.session && !validate.UUID(target.player)) return null;
 
   return {
     player: target.player,
@@ -80,7 +79,7 @@ const getProviderURLs = (provider: MowojangProvider, state: MowojangFallbackStat
     case "PlayerDB":
       return [`https://playerdb.co/api/player/minecraft/${player}`];
     case "Mojang":
-      if (validateUUID(state.player)) {
+      if (validate.UUID(state.player)) {
         const query = state.session ? state.search : "";
         return [`https://sessionserver.mojang.com/session/minecraft/profile/${player}${query}`];
       }
@@ -90,7 +89,9 @@ const getProviderURLs = (provider: MowojangProvider, state: MowojangFallbackStat
       ];
     case "MC-API":
       return [
-        validateUUID(state.player) ? `https://mc-api.io/profile/${player}` : `https://mc-api.io/profile/${player}/JAVA`,
+        validate.UUID(state.player)
+          ? `https://mc-api.io/profile/${player}`
+          : `https://mc-api.io/profile/${player}/JAVA`,
       ];
   }
 };
@@ -101,11 +102,11 @@ const normalizeProfile = (
   properties?: unknown,
   actions?: unknown,
 ): MowojangFallbackProfile | null => {
-  if (typeof id !== "string" || !validateUUID(id)) return null;
-  if (typeof name !== "string" || !validateUsername(name, 1)) return null;
+  if (typeof id !== "string" || !validate.UUID(id)) return null;
+  if (typeof name !== "string" || !validate.username(name, 1)) return null;
 
   const profile: MowojangFallbackProfile = {
-    id: undashUUID(id),
+    id: utils.undashUUID(id),
     name,
     profileActions: Array.isArray(actions) ? actions : [],
   };
@@ -138,8 +139,8 @@ const hasValidSessionTextures = (profile: MowojangFallbackProfile): boolean => {
 };
 
 const matchesRequestedPlayer = (requested: string, profile: MowojangFallbackProfile): boolean => {
-  if (validateUUID(requested)) {
-    return undashUUID(requested).toLowerCase() === profile.id.toLowerCase();
+  if (validate.UUID(requested)) {
+    return utils.undashUUID(requested).toLowerCase() === profile.id.toLowerCase();
   }
   return requested.toLowerCase() === profile.name.toLowerCase();
 };
