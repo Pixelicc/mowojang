@@ -152,11 +152,7 @@ const parseProviderResponse = (provider: MowojangProvider, body: unknown): Mowoj
     case "PlayerDB": {
       if (!isRecord(body.data) || !isRecord(body.data.player)) return null;
       const player = body.data.player;
-      return normalizeProfile(
-        (player.raw_id ?? player.id) as string,
-        player.username as string,
-        player.properties,
-      );
+      return normalizeProfile((player.raw_id ?? player.id) as string, player.username as string, player.properties);
     }
     case "MC-API": {
       const properties = isRecord(body.textures) ? [{ name: "textures", value: body.textures.value }] : undefined;
