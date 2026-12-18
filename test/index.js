@@ -267,20 +267,26 @@ describe("Cache Methods", { timeout: 1000 }, function () {
   });
 });
 
-describe("User set baseURL to be: https://playerdb.co/api/player/minecraft", { timeout: 60000 }, function () {
-  const PlayerDB = new MowojangClient({ baseURL: "https://playerdb.co/api/player/minecraft" });
-
-  describe("#getUUID", function () {
-    it("Should convert an Minecraft Username to its UUIDv4 String", async function () {
-      const UUID = await PlayerDB.getUUID("Pixelic");
-      assert.strictEqual(UUID, "14727faefbdc4aff848cd2713eb9939e");
-    });
-  });
-  describe("#getUsername", function () {
-    it("Should convert an UUIDv4 String to its Minecraft Username", async function () {
-      const username = await PlayerDB.getUsername("14727faefbdc4aff848cd2713eb9939e");
-      assert.strictEqual(username, "Pixelic");
-    });
+describe("Custom Mowojang-style baseURL", function () {
+  it("Uses the custom Response for Username and UUID lookups", async function () {
+    const requests = [];
+    const client = new MowojangClient({ baseURL: "https://example.com/player/minecraft" });
+    client.axios.defaults.adapter = async (config) => {
+      requests.push(config.url);
+      return {
+        config,
+        status: 200,
+        statusText: "OK",
+        headers: {},
+        data: { id: "14727faefbdc4aff848cd2713eb9939e", name: "Pixelic", success: false },
+      };
+    };
+    assert.strictEqual(await client.getUUID("Pixelic", { cache: false }), "14727faefbdc4aff848cd2713eb9939e");
+    assert.strictEqual(await client.getUsername("14727faefbdc4aff848cd2713eb9939e", { cache: false }), "Pixelic");
+    assert.deepStrictEqual(requests, [
+      "https://example.com/player/minecraft/Pixelic",
+      "https://example.com/player/minecraft/14727faefbdc4aff848cd2713eb9939e",
+    ]);
   });
 });
 
@@ -325,6 +331,7 @@ describe("PlayerDB Fallback", { timeout: 5000 }, function () {
       ]);
     });
   });
+
   describe("#getUsername", function () {
     it("Should use PlayerDB when Mowojang is unavailable", async function () {
       const requests = [];
