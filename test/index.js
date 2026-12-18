@@ -290,30 +290,47 @@ describe("Custom Mowojang-style baseURL", function () {
   });
 });
 
-describe("PlayerDB Fallback", { timeout: 5000 }, function () {
-  function createClient(requests) {
+describe("Fallback Providers", { timeout: 5000 }, function () {
+  const providerHosts = {
+    PlayerDB: "playerdb.co",
+    "MC-API": "mc-api.io",
+    Mojang: "api.mojang.com",
+  };
+  const providerResponses = {
+    PlayerDB: {
+      success: true,
+      data: {
+        player: {
+          raw_id: "14727faefbdc4aff848cd2713eb9939e",
+          username: "Pixelic",
+          properties: [],
+        },
+      },
+    },
+    "MC-API": {
+      uuid: "14727faefbdc4aff848cd2713eb9939e",
+      name: "Pixelic",
+    },
+    Mojang: {
+      id: "14727faefbdc4aff848cd2713eb9939e",
+      name: "Pixelic",
+    },
+  };
+
+  function createClient(requests, successfulProvider = "PlayerDB") {
     const client = new MowojangClient();
     client.axios.defaults.adapter = async (config) => {
       requests.push(config.url);
-      if (new URL(config.url).host === "mowojang.racon.rip") {
+      const host = new URL(config.url).host;
+      if (host === "mowojang.racon.rip") {
         throw new AxiosError("Mowojang unavailable", "ECONNREFUSED", config);
       }
-      assert.strictEqual(new URL(config.url).host, "playerdb.co");
       return {
         config,
         status: 200,
         statusText: "OK",
         headers: {},
-        data: {
-          success: true,
-          data: {
-            player: {
-              raw_id: "14727faefbdc4aff848cd2713eb9939e",
-              username: "Pixelic",
-              properties: [],
-            },
-          },
-        },
+        data: host === providerHosts[successfulProvider] ? providerResponses[successfulProvider] : {},
       };
     };
     return client;
@@ -341,6 +358,35 @@ describe("PlayerDB Fallback", { timeout: 5000 }, function () {
       assert.deepStrictEqual(requests, [
         "https://mowojang.racon.rip/14727faefbdc4aff848cd2713eb9939e",
         "https://playerdb.co/api/player/minecraft/14727faefbdc4aff848cd2713eb9939e",
+      ]);
+    });
+  });
+
+  describe("#MC-API", function () {
+    it("Should use MC-API before Mojang when PlayerDB returns an invalid response", async function () {
+      const requests = [];
+      const client = createClient(requests, "MC-API");
+      const UUID = await client.getUUID("Pixelic");
+      assert.strictEqual(UUID, "14727faefbdc4aff848cd2713eb9939e");
+      assert.deepStrictEqual(requests, [
+        "https://mowojang.racon.rip/Pixelic",
+        "https://playerdb.co/api/player/minecraft/Pixelic",
+        "https://mc-api.io/profile/Pixelic/JAVA",
+      ]);
+    });
+  });
+
+  describe("#Mojang", function () {
+    it("Should use Mojang after PlayerDB and MC-API return invalid responses", async function () {
+      const requests = [];
+      const client = createClient(requests, "Mojang");
+      const UUID = await client.getUUID("Pixelic");
+      assert.strictEqual(UUID, "14727faefbdc4aff848cd2713eb9939e");
+      assert.deepStrictEqual(requests, [
+        "https://mowojang.racon.rip/Pixelic",
+        "https://playerdb.co/api/player/minecraft/Pixelic",
+        "https://mc-api.io/profile/Pixelic/JAVA",
+        "https://api.mojang.com/minecraft/profile/lookup/name/Pixelic",
       ]);
     });
   });
