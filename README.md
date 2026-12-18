@@ -24,7 +24,7 @@ The `Client` constructor accepts an **optional** configuration object.
 ```TS
 const Mowojang = new MowojangClient({
   baseURL: "https://mowojang.racon.rip", // The base URL for the Mowojang API
-  fallback: true, // Try PlayerDB, Mojang and MC-API when Mowojang is unavailable
+  fallback: true, // Try PlayerDB, MC-API and Mojang when Mowojang is unavailable
   timeout: 10000, // Request timeout in milliseconds
   validation: {
     enabled: true, // Enable automatic validation for inputs (UUIDs and Usernames)

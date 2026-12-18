@@ -12,7 +12,7 @@ import { undashUUID } from "./utils.js";
 import { validateUUID, validateUsername } from "./validators.js";
 
 const PRIMARY_HOST = "mowojang.racon.rip";
-const FALLBACK_PROVIDERS: MowojangProvider[] = ["PlayerDB", "Mojang", "MC-API"];
+const FALLBACK_PROVIDERS: MowojangProvider[] = ["PlayerDB", "MC-API", "Mojang"];
 const RETRYABLE_ERROR_CODES = new Set([
   "ECONNRESET",
   "ECONNABORTED",
