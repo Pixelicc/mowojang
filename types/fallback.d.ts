@@ -5,7 +5,6 @@ export type MowojangProvider = "PlayerDB" | "Mojang" | "MC-API";
 export interface MowojangFallbackState {
   player: string;
   session: boolean;
-  search: string;
   providers: MowojangProvider[];
   index: number;
   URLs: string[];

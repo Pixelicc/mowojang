@@ -65,7 +65,6 @@ const createFallbackState = (fullURL: string, method?: string): MowojangFallback
   return {
     player: target.player,
     session: target.session,
-    search: url.search,
     providers: [...FALLBACK_PROVIDERS],
     index: 0,
     URLs: [],
@@ -80,8 +79,7 @@ const getProviderURLs = (provider: MowojangProvider, state: MowojangFallbackStat
       return [`https://playerdb.co/api/player/minecraft/${player}`];
     case "Mojang":
       if (validate.UUID(state.player)) {
-        const query = state.session ? state.search : "";
-        return [`https://sessionserver.mojang.com/session/minecraft/profile/${player}${query}`];
+        return [`https://sessionserver.mojang.com/session/minecraft/profile/${player}`];
       }
       return [
         `https://api.mojang.com/minecraft/profile/lookup/name/${player}`,
