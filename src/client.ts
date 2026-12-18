@@ -53,7 +53,7 @@ export default class Client {
   constructor(clientOptions?: ClientOptions) {
     this.logger = new Logger(clientOptions?.logger);
     this.validation = clientOptions?.validation ?? {};
-    this.baseURL = (clientOptions?.baseURL ?? "https://mowojang.matdoes.dev").toLowerCase().replace(/\/+$/, "");
+    this.baseURL = (clientOptions?.baseURL ?? "https://mowojang.racon.rip").toLowerCase().replace(/\/+$/, "");
     this.axios = axiosInstance({ fallback: true, ...clientOptions }, this.logger);
     this.cache = {
       clear: async () => await this._clearCache(),
