@@ -84,10 +84,6 @@ You can also use this package from the CLI using [mowojang-cli](https://www.npmj
 - `pnpm build`: Runs the compiler
 - `pnpm test`: Runs tests for all functions
 
-## 📎 Credits
-
-- Mowojang Creator (Mat): [Website](https://matdoes.dev), [GitHub](https://github.com/mat-1) or [Ko-Fi](https://ko-fi.com/matdoesdev)
-
 ## 📡 [Status](https://mowojang-status.pixelic.dev/)
 
 <details>
