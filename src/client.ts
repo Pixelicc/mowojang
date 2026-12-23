@@ -15,13 +15,12 @@ import type {
   MowojangSkin,
   MowojangCache,
 } from "../types/index.d.ts";
-import { validateArray, validatePlayer, validateUUID } from "./validators.js";
+import { validateArray, validatePlayer, validateUsername, validateUUID } from "./validators.js";
 import { formatRequestDuration, undashUUID } from "./utils.js";
 import { LogLevels, Logger } from "@pixelic/logger";
 
 declare const VERSION: [string];
-
-const isDebugEnabled = (logger: Logger): boolean => LogLevels.DEBUG >= LogLevels[logger.minLevel];
+const DEFAULT_BASE_URL = "https://mowojang.racon.rip";
 
 export default class Client {
   private logger: Logger;
@@ -53,7 +52,7 @@ export default class Client {
   constructor(clientOptions?: ClientOptions) {
     this.logger = new Logger(clientOptions?.logger);
     this.validation = clientOptions?.validation ?? {};
-    this.baseURL = (clientOptions?.baseURL ?? "https://mowojang.racon.rip").toLowerCase().replace(/\/+$/, "");
+    this.baseURL = (clientOptions?.baseURL ?? DEFAULT_BASE_URL).toLowerCase().replace(/\/+$/, "");
     this.axios = axiosInstance({ fallback: true, ...clientOptions }, this.logger);
     this.cache = {
       clear: async () => await this._clearCache(),
@@ -64,6 +63,11 @@ export default class Client {
       _storage: this.axios.storage,
     };
   }
+
+  private normalizePlayer = (player: Player): Player =>
+    (validateUUID(player) ? undashUUID(player) : player).toLowerCase();
+
+  private isDebugEnabled = (logger: Logger): boolean => LogLevels.DEBUG >= LogLevels[logger.minLevel];
 
   private isPathBasedURL(): boolean {
     try {
@@ -127,7 +131,7 @@ export default class Client {
 
       if (ID !== usernameID) {
         await storage.set(usernameID, value);
-        if (isDebugEnabled(this.logger)) {
+        if (this.isDebugEnabled(this.logger)) {
           this.logger.debug(
             "Mowojang",
             `${label}-CACHE-MIRROR-SET ${ID} -> ${usernameID} (${formatRequestDuration(duration)})`,
@@ -137,7 +141,7 @@ export default class Client {
       }
       if (ID !== uuidID) {
         await storage.set(uuidID, value);
-        if (isDebugEnabled(this.logger)) {
+        if (this.isDebugEnabled(this.logger)) {
           this.logger.debug(
             "Mowojang",
             `${label}-CACHE-MIRROR-SET ${ID} -> ${uuidID} (${formatRequestDuration(duration)})`,
@@ -206,6 +210,40 @@ export default class Client {
     return false;
   }
 
+  private async getBulkProfiles(
+    players: Player[],
+    config?: MowojangRequestConfig & { usePost?: boolean },
+  ): Promise<Map<Player, MowojangProfile> | null> {
+    const usePost = config?.usePost ?? this.baseURL === DEFAULT_BASE_URL;
+    if (!usePost || this.isPathBasedURL() || players.length === 0) return null;
+
+    try {
+      const response = await this.axios.post<unknown>(this.baseURL, [...new Set(players)].sort(), {
+        cache: config?.cache ?? { ttl: 60 * 60 * 1000 },
+      });
+      if (
+        response.status !== 200 ||
+        !Array.isArray(response.data) ||
+        !response.data.every((profile) => validateUUID(profile?.id) && validateUsername(profile?.name, 1))
+      ) {
+        if (response.config.cache !== false && response.config.cache?.enabled !== false) {
+          await this.axios.storage.remove(response.id, response.config);
+        }
+        return null;
+      }
+
+      const profiles = new Map<Player, MowojangProfile>();
+      for (const { id, name } of response.data) {
+        const profile = { UUID: id, username: name };
+        profiles.set(this.normalizePlayer(id), profile);
+        profiles.set(this.normalizePlayer(name), profile);
+      }
+      return profiles;
+    } catch {
+      return null;
+    }
+  }
+
   /**
    * Returns an Array of Player Profiles consisting of their Usernames and UUIDs
    *
@@ -225,30 +263,14 @@ export default class Client {
     try {
       if (this.shouldValidate(config) && !validateArray(players, validatePlayer, this.getValidationMinLength(config)))
         return { data: null, error: "INVALID_INPUT" };
-      players = players
-        .map((player) => {
-          if (validateUUID(player)) return undashUUID(player);
-          return player.toLowerCase();
-        })
-        .sort();
+      players = players.map(this.normalizePlayer).sort();
 
-      const usePost = (config?.usePost ?? false) && !this.isPathBasedURL();
-      if (usePost) {
-        const fetchResponse = await this.axios.post(this.baseURL, players, {
-          cache: config?.cache ?? { ttl: 60 * 60 * 1000 },
-        });
-        if (!Array.isArray(fetchResponse?.data)) return { data: null, error: "UNKNOWN_ERROR" };
-
+      const bulkProfiles = await this.getBulkProfiles(players, config);
+      if (bulkProfiles)
         return {
-          data: fetchResponse.data.map((player) => {
-            return {
-              UUID: player.id,
-              username: player.name,
-            };
-          }),
+          data: players.map((player) => bulkProfiles.get(player)).filter((profile) => profile !== undefined),
           error: null,
         };
-      }
 
       const profilePromises = players.map((player) => this.getProfile(player, config));
       const profiles = (await Promise.all(profilePromises)).filter((p) => p.data !== null).map((p) => p.data);
@@ -352,6 +374,7 @@ export default class Client {
    * Players considered "INVALID" are excluded from the results
    *
    * Uses getSession cache behavior (default TTL: 15 minutes when config.cache is not provided).
+   * Username lookups use bulk profile caching (default TTL: 1 hour).
    *
    * @example
    * ```TS
@@ -360,17 +383,23 @@ export default class Client {
    */
   public async getSessions(
     players: Player[],
-    config?: MowojangRequestConfig,
+    config?: MowojangRequestConfig & { usePost?: boolean },
   ): MowojangResponse<MowojangSession[], undefined> {
     try {
       if (this.shouldValidate(config) && !validateArray(players, validatePlayer, this.getValidationMinLength(config)))
         return { data: null, error: "INVALID_INPUT" };
-      players = players.map((player) => {
-        if (validateUUID(player)) return undashUUID(player);
-        return player.toLowerCase();
-      });
+      players = players.map(this.normalizePlayer);
 
-      const sessionsPromises = players.map((player) => this.getSession(player, config));
+      const bulkProfiles = await this.getBulkProfiles(
+        players.filter((player) => !validateUUID(player)),
+        config,
+      );
+      const sessionPlayers = bulkProfiles
+        ? players
+            .map((player) => (validateUUID(player) ? player : bulkProfiles.get(player)?.UUID))
+            .filter((player) => player !== undefined)
+        : players;
+      const sessionsPromises = sessionPlayers.map((player) => this.getSession(player, config));
       const sessions = (await Promise.all(sessionsPromises))
         .filter((session) => session.data !== null)
         .map((session) => session.data);
@@ -400,7 +429,7 @@ export default class Client {
   ): MowojangResponse<MowojangSession, "INVALID_PLAYER"> {
     if (this.shouldValidate(config) && !validatePlayer(player, this.getValidationMinLength(config)))
       return { data: null, error: "INVALID_INPUT" };
-    const UUID = validateUUID(player) ? undashUUID(player) : await this.getUUID(player);
+    const UUID = validateUUID(player) ? undashUUID(player) : await this.getUUID(player, config);
     if (!UUID) return { data: null, error: "INVALID_PLAYER" };
 
     return await this.axios

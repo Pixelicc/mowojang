@@ -57,7 +57,7 @@ const Mowojang = new MowojangClient({
 All above Functions accept an second Argument containing an optional config object.
 Cache options can also be passed there via the cache key. All available cache options can be found [here](https://axios-cache-interceptor.js.org/config/request-specifics#cache).
 
-Note: `getProfiles()` defaults to fetching each profile via individual GET requests to improve reliability. To use the POST bulk endpoint instead, pass `{ usePost: true }` as the second argument to `getProfiles()`.
+`getProfiles()` uses one bulk POST by default on the Mowojang service. `getSessions()` uses the same POST to resolve usernames, then fetches session data by UUID with GET. A successful POST will omit unknown players.
 
 ## 🗃️ Utility Functions
 
