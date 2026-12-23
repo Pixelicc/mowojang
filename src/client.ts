@@ -20,10 +20,7 @@ import { formatRequestDuration, undashUUID } from "./utils.js";
 import { LogLevels, Logger } from "@pixelic/logger";
 
 declare const VERSION: [string];
-
 const DEFAULT_BASE_URL = "https://mowojang.racon.rip";
-const normalizePlayer = (player: Player): Player => (validateUUID(player) ? undashUUID(player) : player).toLowerCase();
-const isDebugEnabled = (logger: Logger): boolean => LogLevels.DEBUG >= LogLevels[logger.minLevel];
 
 export default class Client {
   private logger: Logger;
@@ -66,6 +63,11 @@ export default class Client {
       _storage: this.axios.storage,
     };
   }
+
+  private normalizePlayer = (player: Player): Player =>
+    (validateUUID(player) ? undashUUID(player) : player).toLowerCase();
+
+  private isDebugEnabled = (logger: Logger): boolean => LogLevels.DEBUG >= LogLevels[logger.minLevel];
 
   private isPathBasedURL(): boolean {
     try {
@@ -129,7 +131,7 @@ export default class Client {
 
       if (ID !== usernameID) {
         await storage.set(usernameID, value);
-        if (isDebugEnabled(this.logger)) {
+        if (this.isDebugEnabled(this.logger)) {
           this.logger.debug(
             "Mowojang",
             `${label}-CACHE-MIRROR-SET ${ID} -> ${usernameID} (${formatRequestDuration(duration)})`,
@@ -139,7 +141,7 @@ export default class Client {
       }
       if (ID !== uuidID) {
         await storage.set(uuidID, value);
-        if (isDebugEnabled(this.logger)) {
+        if (this.isDebugEnabled(this.logger)) {
           this.logger.debug(
             "Mowojang",
             `${label}-CACHE-MIRROR-SET ${ID} -> ${uuidID} (${formatRequestDuration(duration)})`,
@@ -233,8 +235,8 @@ export default class Client {
       const profiles = new Map<Player, MowojangProfile>();
       for (const { id, name } of response.data) {
         const profile = { UUID: id, username: name };
-        profiles.set(normalizePlayer(id), profile);
-        profiles.set(normalizePlayer(name), profile);
+        profiles.set(this.normalizePlayer(id), profile);
+        profiles.set(this.normalizePlayer(name), profile);
       }
       return profiles;
     } catch {
@@ -261,7 +263,7 @@ export default class Client {
     try {
       if (this.shouldValidate(config) && !validateArray(players, validatePlayer, this.getValidationMinLength(config)))
         return { data: null, error: "INVALID_INPUT" };
-      players = players.map(normalizePlayer).sort();
+      players = players.map(this.normalizePlayer).sort();
 
       const bulkProfiles = await this.getBulkProfiles(players, config);
       if (bulkProfiles)
@@ -386,7 +388,7 @@ export default class Client {
     try {
       if (this.shouldValidate(config) && !validateArray(players, validatePlayer, this.getValidationMinLength(config)))
         return { data: null, error: "INVALID_INPUT" };
-      players = players.map(normalizePlayer);
+      players = players.map(this.normalizePlayer);
 
       const bulkProfiles = await this.getBulkProfiles(
         players.filter((player) => !validateUUID(player)),
