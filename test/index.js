@@ -1,7 +1,6 @@
 import { Client as MowojangClient, utils, validate } from "../dist/index.js";
 import PackageJSON from "../package.json" with { type: "json" };
 import { describe, it } from "node:test";
-import { Buffer } from "node:buffer";
 import { URL } from "node:url";
 import * as assert from "node:assert";
 import { AxiosError } from "axios";
