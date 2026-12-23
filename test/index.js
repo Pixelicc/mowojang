@@ -1,6 +1,7 @@
 import { Client as MowojangClient, utils, validate } from "../dist/index.js";
 import PackageJSON from "../package.json" with { type: "json" };
 import { describe, it } from "node:test";
+import { Buffer } from "node:buffer";
 import { URL } from "node:url";
 import * as assert from "node:assert";
 import { AxiosError } from "axios";
@@ -283,9 +284,14 @@ describe("Custom Mowojang-style baseURL", function () {
     };
     assert.strictEqual(await client.getUUID("Pixelic", { cache: false }), "14727faefbdc4aff848cd2713eb9939e");
     assert.strictEqual(await client.getUsername("14727faefbdc4aff848cd2713eb9939e", { cache: false }), "Pixelic");
+    assert.strictEqual(
+      (await client.getProfiles(["Pixelic"], { usePost: true, cache: false })).data[0].username,
+      "Pixelic",
+    );
     assert.deepStrictEqual(requests, [
       "https://example.com/player/minecraft/Pixelic",
       "https://example.com/player/minecraft/14727faefbdc4aff848cd2713eb9939e",
+      "https://example.com/player/minecraft/pixelic",
     ]);
   });
 });
@@ -360,6 +366,22 @@ describe("Fallback Providers", { timeout: 5000 }, function () {
         "https://playerdb.co/api/player/minecraft/14727faefbdc4aff848cd2713eb9939e",
       ]);
     });
+  });
+
+  it("Should use the existing fallback chain after the bulk requests and individual requests failed", async function () {
+    const requests = [];
+    const client = createClient(requests, "Mojang");
+    assert.deepStrictEqual(await client.getProfiles(["Pixelic"]), {
+      data: [{ UUID: "14727faefbdc4aff848cd2713eb9939e", username: "Pixelic" }],
+      error: null,
+    });
+    assert.deepStrictEqual(requests, [
+      "https://mowojang.racon.rip",
+      "https://mowojang.racon.rip/pixelic",
+      "https://playerdb.co/api/player/minecraft/pixelic",
+      "https://mc-api.io/profile/pixelic/JAVA",
+      "https://api.mojang.com/minecraft/profile/lookup/name/pixelic",
+    ]);
   });
 
   describe("#MC-API", function () {
