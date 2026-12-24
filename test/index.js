@@ -267,6 +267,43 @@ describe("Cache Methods", { timeout: 1000 }, function () {
   });
 });
 
+describe("Batch Requests", function () {
+  const profile = { id: "14727faefbdc4aff848cd2713eb9939e", name: "Pixelic" };
+
+  it("Uses the bulk POST endpoint by default", async function () {
+    const requests = [];
+    const client = new MowojangClient();
+    client.axios.defaults.adapter = async (config) => {
+      requests.push({ method: config.method, url: config.url, data: config.data });
+      return { config, status: 200, statusText: "OK", headers: {}, data: [profile] };
+    };
+
+    assert.deepStrictEqual(await client.getProfiles(["Pixelic"], { cache: false }), {
+      data: [{ UUID: profile.id, username: profile.name }],
+      error: null,
+    });
+    assert.strictEqual(requests.length, 1);
+    assert.strictEqual(requests[0].method, "post");
+    assert.strictEqual(requests[0].url, "https://mowojang.racon.rip");
+    assert.deepStrictEqual(JSON.parse(requests[0].data), ["pixelic"]);
+  });
+
+  it("Uses individual requests when bulk requests are disabled", async function () {
+    const requests = [];
+    const client = new MowojangClient();
+    client.axios.defaults.adapter = async (config) => {
+      requests.push({ method: config.method, url: config.url });
+      return { config, status: 200, statusText: "OK", headers: {}, data: profile };
+    };
+
+    assert.deepStrictEqual(await client.getProfiles(["Pixelic"], { cache: false, usePost: false }), {
+      data: [{ UUID: profile.id, username: profile.name }],
+      error: null,
+    });
+    assert.deepStrictEqual(requests, [{ method: "get", url: "https://mowojang.racon.rip/pixelic" }]);
+  });
+});
+
 describe("Custom Mowojang-style baseURL", function () {
   it("Uses the custom Response for Username and UUID lookups", async function () {
     const requests = [];
