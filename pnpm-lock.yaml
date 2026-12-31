@@ -13,7 +13,7 @@ importers:
         version: 1.23.0(debug@4.4.3)
       axios-cache-interceptor:
         specifier: ^1.13.0
-        version: 1.13.0(axios@1.23.0(debug@4.4.3))
+        version: 1.13.4(axios@1.23.0(debug@4.4.3))
     devDependencies:
       '@eslint/js':
         specifier: ^10.0.1
@@ -554,8 +554,8 @@ packages:
   asynckit@0.4.0:
     resolution: {integrity: sha512-Oei9OH4tRh0YqU3GxhX79dM/mwVgvbZJaSNaRk+bshkj0S5cfHcgYakreBjrHwatXKbz+IoIdYLxrKim2MjW0Q==}
 
-  axios-cache-interceptor@1.13.0:
-    resolution: {integrity: sha512-qscHNPAgpBtnI8lJ9r4lwHu+W4gacx9qm3rgwFnbkKvhT4QHhdVDl8MFtyg/OEQpKB61PXdqMj1aY6t9/hOGEA==}
+  axios-cache-interceptor@1.13.4:
+    resolution: {integrity: sha512-jk1pjlxo1BSoYQjB6WrPPRSs5RQXnVCgwYQo0zmEX38aeTcNPClo1f0yomtnbvXIDXUo5+vSwYppH2A+XgtglQ==}
     engines: {node: '>=12'}
     peerDependencies:
       axios: ^1.19.0
@@ -1509,7 +1509,7 @@ snapshots:
 
   asynckit@0.4.0: {}
 
-  axios-cache-interceptor@1.13.0(axios@1.23.0(debug@4.4.3)):
+  axios-cache-interceptor@1.13.4(axios@1.23.0(debug@4.4.3)):
     dependencies:
       axios: 1.23.0(debug@4.4.3)
       cache-parser: 1.2.6
